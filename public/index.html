@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P2P Sticker Exchange Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="glass-bg"></div>
+  <div class="app-container">
+    
+    <!-- HEADER -->
+    <header class="main-header">
+      <div class="logo-area">
+        <span class="icon">⚡</span>
+        <div>
+          <h1>P2P Figurinhas</h1>
+          <p class="subtitle">Distributed Systems Exchange Hub</p>
+        </div>
+      </div>
+      <div class="status-panel">
+        <div class="status-item">
+          <span class="label">NODE ID</span>
+          <span id="node-id-display" class="value text-glow">ALUNO-YY</span>
+        </div>
+        <div class="status-item">
+          <span class="label">PORT</span>
+          <span id="port-display" class="value">8080</span>
+        </div>
+        <div class="status-item">
+          <span class="label">LOCAL IP</span>
+          <span id="ip-display" class="value">127.0.0.1</span>
+        </div>
+        <div class="status-item">
+          <span class="label">NEIGHBORS</span>
+          <span id="neighbors-count" class="value badge">0 active</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid-layout">
+      <!-- SIDEBAR CONTROLS -->
+      <aside class="sidebar">
+        <!-- NODE CONFIGURATION -->
+        <section class="panel glass">
+          <h2>Node Config</h2>
+          <div class="form-group">
+            <label for="peer-id-input">Peer ID</label>
+            <input type="text" id="peer-id-input" placeholder="ALUNO-XX">
+          </div>
+          <div class="form-group">
+            <label for="sticker-id-input">Own Sticker ID</label>
+            <input type="text" id="sticker-id-input" placeholder="FIG-XX">
+          </div>
+          <button id="save-config-btn" class="btn btn-primary">Save Config</button>
+        </section>
+
+        <!-- NEIGHBOR CONNECTIONS -->
+        <section class="panel glass">
+          <h2>Neighbors & Peers</h2>
+          <div class="form-group">
+            <label for="neighbor-url-input">Connect to Neighbor WebSocket</label>
+            <div class="input-with-button">
+              <input type="text" id="neighbor-url-input" placeholder="ws://192.168.1.X:8080">
+              <button id="add-neighbor-btn" class="btn btn-accent">+</button>
+            </div>
+          </div>
+          
+          <h3>Active Connections</h3>
+          <ul id="active-neighbors-list" class="peer-list">
+            <!-- Dynamic -->
+          </ul>
+
+          <h3>Known Network Peers</h3>
+          <ul id="known-peers-list" class="peer-list known">
+            <!-- Dynamic -->
+          </ul>
+        </section>
+
+        <!-- SEARCH FLOOD -->
+        <section class="panel glass">
+          <h2>Search Network</h2>
+          <div class="form-group">
+            <label for="search-sticker-input">Search Sticker ID</label>
+            <div class="input-with-button">
+              <input type="text" id="search-sticker-input" placeholder="FIG-XX">
+              <button id="search-sticker-btn" class="btn btn-accent">Search</button>
+            </div>
+          </div>
+          <div id="search-hits-container" class="search-hits">
+            <!-- Dynamic search hits -->
+          </div>
+        </section>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="main-content">
+        <!-- MY INVENTORY -->
+        <section class="panel glass">
+          <div class="panel-header">
+            <h2>Sticker Inventory</h2>
+            <span id="inventory-summary" class="badge">0 Stickers Total</span>
+          </div>
+          <div id="inventory-grid" class="inventory-grid">
+            <!-- Dynamic sticker cards -->
+          </div>
+        </section>
+
+        <!-- TRADE CENTER -->
+        <section class="panel glass">
+          <h2>Trade Center</h2>
+          <div class="trade-grid">
+            <!-- New Proposal form -->
+            <div class="trade-creator">
+              <h3>Propose a Trade</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="trade-peer-input">Peer ID</label>
+                  <input type="text" id="trade-peer-input" placeholder="ALUNO-XX">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="trade-offer-sticker">Offer Sticker</label>
+                  <select id="trade-offer-sticker">
+                    <!-- Loaded dynamically from inventory -->
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="trade-want-sticker">Want Sticker</label>
+                  <input type="text" id="trade-want-sticker" placeholder="FIG-XX">
+                </div>
+              </div>
+              <button id="propose-trade-btn" class="btn btn-primary">Send Trade Offer</button>
+            </div>
+
+            <!-- Active Proposals -->
+            <div class="trade-proposals">
+              <h3>Pending Offers</h3>
+              <div id="pending-offers-list" class="offers-list">
+                <!-- Dynamic proposals -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LIVE PROTOCOL LOGS -->
+        <section class="panel glass console-panel">
+          <div class="panel-header">
+            <h2>Live Message Stream</h2>
+            <button id="clear-logs-btn" class="btn btn-sm">Clear</button>
+          </div>
+          <div id="console-logs" class="console-logs">
+            <!-- Dynamic terminal logs -->
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

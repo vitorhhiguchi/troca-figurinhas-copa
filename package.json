@@ -1,0 +1,14 @@
+{
+  "name": "p2p-figurinhas",
+  "version": "1.0.0",
+  "description": "Distributed P2P sticker exchange system for college Distributed Systems class",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
