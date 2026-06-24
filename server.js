@@ -113,7 +113,7 @@ function broadcastToDashboard(msg) {
 // HTTP server for static files & sticker images
 const server = http.createServer((req, res) => {
   let filePath = req.url === '/' ? '/index.html' : req.url;
-  
+
   // Clean query string
   filePath = filePath.split('?')[0];
 
@@ -158,7 +158,7 @@ const server = http.createServer((req, res) => {
   }
 
   const fullPath = path.join(__dirname, 'public', filePath);
-  
+
   // Extension content type map
   const ext = path.extname(fullPath).toLowerCase();
   const mimeTypes = {
@@ -215,7 +215,7 @@ server.listen(config.port, '0.0.0.0', () => {
 // ----------------- Dashboard Connection Handler -----------------
 function handleDashboardConnection(wsConn) {
   dashboardClients.add(wsConn);
-  
+
   // Send initial state
   wsConn.send(JSON.stringify({
     type: 'state',
@@ -352,7 +352,7 @@ function connectToNeighbor(url) {
   }
 
   logSystem(`Connecting to neighbor: ${url}`, 'network');
-  
+
   try {
     const wsConn = new ws.WebSocket(url);
     wsConn.isIncoming = false;
@@ -407,7 +407,7 @@ function sendHello(wsConn) {
     sender_peer_id: config.peer_id,
     peers: peersList
   };
-  
+
   wsConn.send(JSON.stringify(helloMsg));
   logSystem(`Sent HELLO message to neighbor. Sender: ${config.peer_id}`, 'protocol_out');
 }
@@ -433,9 +433,9 @@ function initiateSearch(stickerId) {
       receiver_peer_id: neighborId,
       query_id: queryId,
       ttl: 7,
-      sticker_id: `${cleanId}.PNG` // protocol standard format has PNG in search examples
+      sticker_id: `${cleanId}` // protocol standard format has PNG in search examples
     };
-    
+
     if (socket.readyState === ws.WebSocket.OPEN) {
       socket.send(JSON.stringify(searchMsg));
       logSystem(`Sent SEARCH for ${cleanId} to ${neighborId} (TTL: 7)`, 'protocol_out');
@@ -455,7 +455,7 @@ function handleP2PMessage(wsConn, msg) {
       if (msg.sender_peer_id) {
         wsConn.setPeerId(msg.sender_peer_id);
         logSystem(`Peer handshake completed: ${msg.sender_peer_id}`, 'network');
-        
+
         // Merge known peers
         if (Array.isArray(msg.peers)) {
           let updated = false;
@@ -526,7 +526,7 @@ function handleSearch(incomingSocket, msg) {
   const qty = inventory[stickerIdClean] || 0;
   if (qty > 0) {
     logSystem(`Sticker ${stickerIdClean} FOUND in local inventory! (qty: ${qty})`, 'system');
-    
+
     // Send SEARCH_HIT directly to origin_peer_id
     const hitMsg = {
       type: 'SEARCH_HIT',
@@ -635,7 +635,7 @@ function sendDirectOrQueue(peerId, peerIp, message) {
 function handleSearchHit(msg) {
   const stickerId = cleanStickerId(msg.sticker_id);
   logSystem(`SEARCH_HIT: Peer ${msg.origin_peer_id} has sticker ${stickerId}!`, 'system');
-  
+
   // Broadcast search hit to dashboard UI
   broadcastToDashboard({
     type: 'search_hit',
@@ -807,10 +807,9 @@ function processTradeReject(offerId) {
 
 // Handle TRADE_ACCEPT (We are proposer)
 function handleTradeAccept(msg) {
+  logSystem(`[DEBUG] Incoming TRADE_ACCEPT -> peer: ${msg.origin_peer_id}, offer_sticker_id: ${msg.offer_sticker_id}, want_sticker_id: ${msg.want_sticker_id}`, 'info');
   // Find our pending outgoing offer
   let matchedOffer = null;
-  const proposerOffered = cleanStickerId(msg.want_sticker_id); // what proposer (us) offered, which is what they want
-  const proposerWanted = cleanStickerId(msg.offer_sticker_id);  // what proposer (us) wanted, which is what they offer
 
   for (const offer of tradeOffers.values()) {
     const offerSticker = cleanStickerId(offer.offer_sticker_id);
@@ -820,12 +819,12 @@ function handleTradeAccept(msg) {
 
     // Verifica se as figurinhas batem, seja no formato invertido (exemplo do professor) 
     // ou no formato original (texto literal do documento)
-    const stickersMatch = (msgWant === offerSticker && msgOffer === wantSticker) || 
-                          (msgOffer === offerSticker && msgWant === wantSticker);
+    const stickersMatch = (msgWant === offerSticker && msgOffer === wantSticker) ||
+      (msgOffer === offerSticker && msgWant === wantSticker);
 
     if (offer.status === 'PENDING_OUTGOING' &&
-        (offer.origin_peer_id === msg.origin_peer_id || offer.origin_peer_id === msg.sender_peer_id || offer.origin_peer_id === msg.receiver_peer_id) &&
-        stickersMatch) {
+      (offer.origin_peer_id === msg.origin_peer_id || offer.origin_peer_id === msg.sender_peer_id || offer.origin_peer_id === msg.receiver_peer_id) &&
+      stickersMatch) {
       matchedOffer = offer;
       break;
     }
@@ -833,12 +832,15 @@ function handleTradeAccept(msg) {
 
   if (matchedOffer) {
     logSystem(`Trade accepted by ${msg.origin_peer_id}! Completing trade.`, 'system');
-    
-    // Proposer updates inventory
-    const myQty = inventory[proposerOffered] || 0;
+
+    // Proposer updates inventory using OUR original offer record, not the peer's potentially malformed message
+    const actualOffered = cleanStickerId(matchedOffer.offer_sticker_id);
+    const actualWanted = cleanStickerId(matchedOffer.want_sticker_id);
+
+    const myQty = inventory[actualOffered] || 0;
     if (myQty > 0) {
-      inventory[proposerOffered] = myQty - 1;
-      inventory[proposerWanted] = (inventory[proposerWanted] || 0) + 1;
+      inventory[actualOffered] = myQty - 1;
+      inventory[actualWanted] = (inventory[actualWanted] || 0) + 1;
       saveInventory();
 
       matchedOffer.status = 'COMPLETED';
@@ -852,8 +854,8 @@ function handleTradeAccept(msg) {
         origin_peer_id: config.peer_id,
         sender_peer_id: config.peer_id,
         receiver_peer_id: msg.origin_peer_id,
-        offer_sticker_id: proposerOffered,
-        want_sticker_id: proposerWanted
+        offer_sticker_id: actualOffered,
+        want_sticker_id: actualWanted
       };
 
       const conn = activeConnections.get(msg.origin_peer_id);
@@ -863,7 +865,7 @@ function handleTradeAccept(msg) {
         sendDirectOrQueue(msg.origin_peer_id, null, confirmMsg);
       }
     } else {
-      logSystem(`Fatal: Proposer has no remaining offered sticker ${proposerOffered} to finalize trade!`, 'error');
+      logSystem(`Fatal: Proposer has no remaining offered sticker ${actualOffered} to finalize trade!`, 'error');
     }
   } else {
     logSystem(`Received TRADE_ACCEPT from ${msg.origin_peer_id} but found no matching pending trade.`, 'warning');
@@ -872,6 +874,7 @@ function handleTradeAccept(msg) {
 
 // Handle TRADE_REJECT
 function handleTradeReject(msg) {
+  logSystem(`[DEBUG] Incoming TRADE_REJECT -> peer: ${msg.origin_peer_id}, offer_sticker_id: ${msg.offer_sticker_id}, want_sticker_id: ${msg.want_sticker_id}`, 'warning');
   let matchedOffer = null;
   const proposerOffered = cleanStickerId(msg.want_sticker_id);
   const proposerWanted = cleanStickerId(msg.offer_sticker_id);
@@ -882,12 +885,12 @@ function handleTradeReject(msg) {
     const msgOffer = cleanStickerId(msg.offer_sticker_id);
     const msgWant = cleanStickerId(msg.want_sticker_id);
 
-    const stickersMatch = (msgWant === offerSticker && msgOffer === wantSticker) || 
-                          (msgOffer === offerSticker && msgWant === wantSticker);
+    const stickersMatch = (msgWant === offerSticker && msgOffer === wantSticker) ||
+      (msgOffer === offerSticker && msgWant === wantSticker);
 
     if (offer.status === 'PENDING_OUTGOING' &&
-        (offer.origin_peer_id === msg.origin_peer_id || offer.origin_peer_id === msg.sender_peer_id || offer.origin_peer_id === msg.receiver_peer_id) &&
-        stickersMatch) {
+      (offer.origin_peer_id === msg.origin_peer_id || offer.origin_peer_id === msg.sender_peer_id || offer.origin_peer_id === msg.receiver_peer_id) &&
+      stickersMatch) {
       matchedOffer = offer;
       break;
     }
