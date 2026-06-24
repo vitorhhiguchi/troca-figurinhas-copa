@@ -342,6 +342,11 @@ function connectToNeighbor(url) {
   if (!url.startsWith('ws://') && !url.startsWith('wss://')) {
     url = `ws://${url}`;
   }
+  
+  // Se o usuário digitou só o IP, adiciona a porta 8080 automaticamente
+  if (url.split(':').length === 2) {
+    url = `${url}:8080`;
+  }
 
   // Prevent duplicate connections to the same URL
   for (const conn of activeConnections.values()) {
@@ -394,7 +399,10 @@ function cleanStickerId(id) {
 // Send HELLO
 function sendHello(wsConn) {
   // Filter active peers or known peer URLs to pass along
-  const peersList = config.known_peers.filter(url => !url.includes(`:${config.port}`));
+  // CORREÇÃO: Antes usava :config.port, o que apagava TODO MUNDO da lista (já que todos usam a porta 8080).
+  // Agora só ignora o próprio IP antes de enviar a lista pros amigos!
+  const peersList = config.known_peers.filter(url => !url.includes(LOCAL_IP));
+  
   // Add our own URL to the backup list so they can connect back
   const myUrl = `ws://${LOCAL_IP}:${config.port}`;
   if (!peersList.includes(myUrl)) {
@@ -461,7 +469,7 @@ function handleP2PMessage(wsConn, msg) {
           let updated = false;
           for (const url of msg.peers) {
             // Avoid adding ourselves
-            if (url.includes(`:${config.port}`) || url.includes('localhost') || url.includes('127.0.0.1')) {
+            if (url.includes(LOCAL_IP) || url.includes('localhost') || url.includes('127.0.0.1')) {
               continue;
             }
             if (!config.known_peers.includes(url)) {

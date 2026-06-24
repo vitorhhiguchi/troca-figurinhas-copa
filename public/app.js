@@ -169,10 +169,10 @@ function renderPeers(activePeers, knownPeers) {
   const knownList = document.getElementById('known-peers-list');
   knownList.innerHTML = '';
   
-  // Filter out peers we are already connected to
   const unconnectedKnown = knownPeers.filter(url => {
-    // Basic filter out if port/local match matches current active connections or local server
-    return !url.includes(`:${currentConfig.port}`);
+    // CORREÇÃO: O front-end também estava ocultando todo mundo da porta 8080!
+    // Agora só esconde localhost
+    return !url.includes('localhost') && !url.includes('127.0.0.1');
   });
 
   if (unconnectedKnown.length === 0) {
